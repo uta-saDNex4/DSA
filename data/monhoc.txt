@@ -4,6 +4,7 @@ CNPM|Cong Nghe Phan Mem|3|0
 CSDL|Co So Du Lieu|3|1
 CTDL|Cau Truc Du Lieu & Giai Thuat|3|1
 HDH|Nguyen Ly He Dieu Hanh|3|1
+HTTT|He Thong Thong Tin|3|1
 KTMT|Kien Truc May Tinh|3|0
 MMT|Mang May Tinh|3|1
 OPPJ|Lap Trinh Huong Doi Tuong|3|1
