@@ -45,13 +45,14 @@ static bool HoanTatGhiAnToan(const char* filepath, const string& tempPath) {
 // 1. MÔN HỌC (CÂY BST)
 // ====================================================================
 
+// Duyệt Pre-Order (NLR) khi ghi để khi đọc lại vào BST thuần giữ nguyên hình dạng cây (tránh bị lệch phải O(N))
 static void GhiCayRaStream(TreeMonHoc root, ofstream &outFile) {
     if (root != nullptr) {
-        GhiCayRaStream(root->left, outFile);
         outFile << root->mh.MAMH << "|"
                 << root->mh.TENMH << "|"
                 << root->mh.STCLT << "|"
                 << root->mh.STCTH << "\n";
+        GhiCayRaStream(root->left, outFile);
         GhiCayRaStream(root->right, outFile);
     }
 }
@@ -172,9 +173,15 @@ bool DocFileLop(DS_LOPSV &ds, const char* filename) {
         ChuanHoaTen(tenLop);
 
         if (ds.n < MAX_LOPSV) {
-            strcpy(ds.nodes[ds.n].MALOP, maLop);
-            strcpy(ds.nodes[ds.n].TENLOP, tenLop);
-            ds.nodes[ds.n].FirstSV = nullptr;
+            // Chèn có thứ tự tăng dần theo MALOP để đảm bảo Binary Search O(log N)
+            int pos = ds.n;
+            while (pos > 0 && stricmp(ds.nodes[pos - 1].MALOP, maLop) > 0) {
+                ds.nodes[pos] = ds.nodes[pos - 1];
+                pos--;
+            }
+            strcpy(ds.nodes[pos].MALOP, maLop);
+            strcpy(ds.nodes[pos].TENLOP, tenLop);
+            ds.nodes[pos].FirstSV = nullptr;
             ds.n++;
         }
     }
@@ -370,7 +377,18 @@ bool DocFileLopTC(DS_LopTC &ds, const char* filename) {
             ltc->SoSVMax = svMax;
             ltc->HuyLop = huyLop;
             ltc->FirstDK = nullptr;
-            ds.nodes[ds.n++] = ltc;
+
+            // Chèn có thứ tự tăng dần theo MALOPTC để đảm bảo Binary Search O(log N)
+            int pos = ds.n;
+            while (pos > 0 && ds.nodes[pos - 1]->MALOPTC > maLopTC) {
+                ds.nodes[pos] = ds.nodes[pos - 1];
+                pos--;
+            }
+            ds.nodes[pos] = ltc;
+            ds.n++;
+            if (maLopTC > ds.maxMaLopTC) {
+                ds.maxMaLopTC = maLopTC;
+            }
         }
     }
 
@@ -453,13 +471,25 @@ bool DocFileDangKy(DS_LopTC &ds, const char* filename) {
         if (!token) continue;
         bool huyDK = (atoi(token) == 1);
 
-        // Chèn vào đầu danh sách đăng ký của lớp tín chỉ
+        // Chèn có thứ tự tăng dần theo MASV vào danh sách đăng ký để hỗ trợ tìm kiếm thoát sớm
         PTR_DangKy node = new nodeDangKy;
         strcpy(node->dk.MASV, maSV);
         node->dk.DIEM = diem;
         node->dk.HuyDangKy = huyDK;
-        node->next = ds.nodes[idxLTC]->FirstDK;
-        ds.nodes[idxLTC]->FirstDK = node;
+        node->next = nullptr;
+
+        PTR_DangKy &head = ds.nodes[idxLTC]->FirstDK;
+        if (head == nullptr || stricmp(head->dk.MASV, maSV) > 0) {
+            node->next = head;
+            head = node;
+        } else {
+            PTR_DangKy curr = head;
+            while (curr->next != nullptr && stricmp(curr->next->dk.MASV, maSV) < 0) {
+                curr = curr->next;
+            }
+            node->next = curr->next;
+            curr->next = node;
+        }
     }
 
     inFile.close();

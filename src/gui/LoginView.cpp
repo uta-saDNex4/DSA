@@ -54,10 +54,32 @@ void LoginView::setupUI() {
 
     QLabel *lblPass = new QLabel("Mật khẩu (Số điện thoại):", grpStudent);
     lblPass->setStyleSheet("font-weight: bold; color: #1e293b;");
+    QHBoxLayout *passRowLayout = new QHBoxLayout();
+    passRowLayout->setContentsMargins(0, 0, 0, 0);
+    passRowLayout->setSpacing(6);
+
     edtPassword = new QLineEdit(grpStudent);
     edtPassword->setEchoMode(QLineEdit::Password);
     edtPassword->setPlaceholderText("Nhập số điện thoại của bạn");
     edtPassword->setMinimumHeight(40);
+
+    btnTogglePass = new QPushButton("👁️", grpStudent);
+    btnTogglePass->setCheckable(true);
+    btnTogglePass->setFixedSize(44, 40);
+    btnTogglePass->setCursor(Qt::PointingHandCursor);
+    btnTogglePass->setToolTip("Hiện / Ẩn mật khẩu");
+    btnTogglePass->setStyleSheet(
+        "QPushButton { background-color: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 16px; } "
+        "QPushButton:hover { background-color: #e2e8f0; } "
+        "QPushButton:checked { background-color: #fee2e2; border-color: #be3142; }"
+    );
+    connect(btnTogglePass, &QPushButton::toggled, this, [this](bool checked) {
+        edtPassword->setEchoMode(checked ? QLineEdit::Normal : QLineEdit::Password);
+        btnTogglePass->setText(checked ? "🙈" : "👁️");
+    });
+
+    passRowLayout->addWidget(edtPassword, 1);
+    passRowLayout->addWidget(btnTogglePass);
 
     btnLoginStudent = new QPushButton("🚀 ĐĂNG NHẬP SINH VIÊN", grpStudent);
     btnLoginStudent->setObjectName("btnLoginPrimary");
@@ -67,7 +89,7 @@ void LoginView::setupUI() {
     studentLayout->addWidget(lblUser);
     studentLayout->addWidget(edtUsername);
     studentLayout->addWidget(lblPass);
-    studentLayout->addWidget(edtPassword);
+    studentLayout->addLayout(passRowLayout);
     studentLayout->addSpacing(6);
     studentLayout->addWidget(btnLoginStudent);
 
@@ -94,11 +116,6 @@ void LoginView::setupUI() {
     btnRoleTeacher->setMinimumHeight(52);
     btnRoleTeacher->setCursor(Qt::PointingHandCursor);
     leftLayout->addWidget(btnRoleTeacher);
-
-    lblStatus = new QLabel("<div style='background-color: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 8px; padding: 10px 14px; color: #64748b; font-size: 13px;'>"
-                           "💡 Vui lòng nhập tài khoản hoặc nhấp vào một sinh viên ở bảng bên phải để tự động điền.</div>", leftPanel);
-    lblStatus->setWordWrap(true);
-    leftLayout->addWidget(lblStatus);
 
     leftLayout->addStretch();
     leftPanel->setFixedWidth(380);
@@ -212,7 +229,6 @@ void LoginView::loadData() {
     tblStudents->setRowCount(0);
     const DS_LOPSV &dsLop = AppData::instance().dsLop;
 
-    int totalSV = 0;
     for (int i = 0; i < dsLop.n; i++) {
         for (PTRSV p = dsLop.nodes[i].FirstSV; p != nullptr; p = p->next) {
             int row = tblStudents->rowCount();
@@ -242,29 +258,18 @@ void LoginView::loadData() {
             tblStudents->setItem(row, 2, itLop);
             tblStudents->setItem(row, 3, itPhai);
             tblStudents->setItem(row, 4, itDT);
-
-            totalSV++;
         }
     }
-
-    lblStatus->setText(QString("Hệ thống hiện có %1 sinh viên sẵn sàng đăng nhập.").arg(totalSV));
 }
 
 void LoginView::onStudentTableRowClicked(int row, int /*col*/) {
     if (row < 0 || row >= tblStudents->rowCount()) return;
 
     QString maSV = tblStudents->item(row, 0)->text();
-    QString hoTen = tblStudents->item(row, 1)->text();
     QString soDT = tblStudents->item(row, 4)->text();
 
     edtUsername->setText(maSV);
     edtPassword->setText(soDT);
-
-    lblStatus->setText(QString("<div style='background-color: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 14px; color: #166534; font-size: 13px; line-height: 1.5;'>"
-                               "✅ Đã chọn sinh viên: <b style='font-size: 15px;'>%1</b><br>"
-                               "🏷️ Mã SV: <b style='color: #740d18;'>%2</b> &nbsp;|&nbsp; 📞 Mật khẩu: <b>%3</b><br>"
-                               "👉 Bấm <b>[🚀 ĐĂNG NHẬP SINH VIÊN]</b> để tiếp tục.</div>")
-                           .arg(hoTen).arg(maSV).arg(soDT));
 }
 
 void LoginView::onBtnLoginStudentClicked() {
@@ -277,7 +282,7 @@ void LoginView::onBtnLoginStudentClicked() {
         return;
     }
     if (password.isEmpty()) {
-        QMessageBox::warning(this, "Thông báo", "Vui lòng nhập Mật khẩu (Số điện thoại)!");
+        QMessageBox::warning(this, "Thông báo", "Vui lòng nhập Mật khẩu!");
         edtPassword->setFocus();
         return;
     }
@@ -292,7 +297,8 @@ void LoginView::onBtnLoginStudentClicked() {
 
     if (svNode == nullptr) {
         QMessageBox::critical(this, "Đăng nhập thất bại",
-                              QString("Không tìm thấy sinh viên có Mã SV: '%1' trong hệ thống!").arg(username));
+                              "Tài khoản hoặc mật khẩu của bạn chưa chính xác. Xin vui lòng kiểm tra lại!");
+        edtPassword->clear();
         edtUsername->selectAll();
         edtUsername->setFocus();
         return;
@@ -302,7 +308,7 @@ void LoginView::onBtnLoginStudentClicked() {
     QString actualPhone = QString::fromUtf8(svNode->sv.SODT).trimmed();
     if (password != actualPhone) {
         QMessageBox::critical(this, "Đăng nhập thất bại",
-                              "Mật khẩu (Số điện thoại) không chính xác! Vui lòng thử lại.");
+                              "Tài khoản hoặc mật khẩu của bạn chưa chính xác. Xin vui lòng kiểm tra lại!");
         edtPassword->selectAll();
         edtPassword->setFocus();
         return;

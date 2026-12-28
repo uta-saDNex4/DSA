@@ -21,9 +21,9 @@ PTRSV TimSV(PTRSV First, const char MASV[]) {
 }
 
 int SoSanhTen(SinhVien a, SinhVien b) {
-    int cmpTen = stricmp(a.TEN, b.TEN);
+    int cmpTen = SoSanhChuoiTiengViet(a.TEN, b.TEN);
     if (cmpTen != 0) return cmpTen;
-    int cmpHo = stricmp(a.HO, b.HO);
+    int cmpHo = SoSanhChuoiTiengViet(a.HO, b.HO);
     if (cmpHo != 0) return cmpHo;
     return stricmp(a.MASV, b.MASV);
 }

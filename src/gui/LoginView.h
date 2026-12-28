@@ -26,12 +26,12 @@ private slots:
 private:
     QLineEdit *edtUsername;
     QLineEdit *edtPassword;
+    QPushButton *btnTogglePass;
     QPushButton *btnLoginStudent;
     QPushButton *btnRoleTeacher;
 
     QLineEdit *edtSearch;
     QTableWidget *tblStudents;
-    QLabel *lblStatus;
 
     void setupUI();
     void applyTheme();

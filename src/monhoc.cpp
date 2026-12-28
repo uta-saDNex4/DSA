@@ -214,7 +214,7 @@ void QuickSortMH(TreeMonHoc* arr, int low, int high) {
         char* pivot = arr[high]->mh.TENMH;
         int i = (low - 1);
         for (int j = low; j <= high - 1; j++) {
-            if (stricmp(arr[j]->mh.TENMH, pivot) < 0) {
+            if (SoSanhChuoiTiengViet(arr[j]->mh.TENMH, pivot) < 0) {
                 i++;
                 TreeMonHoc temp = arr[i];
                 arr[i] = arr[j];

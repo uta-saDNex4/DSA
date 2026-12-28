@@ -16,10 +16,14 @@ void KhoiTaoDanhSachLop(DS_LOPSV &ds) {
 }
 
 int TimLop(const DS_LOPSV &ds, const char MALOP[]) {
-    for (int i = 0; i < ds.n; i++) {
-        if (stricmp(ds.nodes[i].MALOP, MALOP) == 0) {
-            return i;
-        }
+    // Mảng ds.nodes luôn được duy trì tăng dần theo MALOP -> Tìm kiếm nhị phân O(log N)
+    int left = 0, right = ds.n - 1;
+    while (left <= right) {
+        int mid = left + (right - left) / 2;
+        int cmp = stricmp(ds.nodes[mid].MALOP, MALOP);
+        if (cmp == 0) return mid;
+        if (cmp < 0) left = mid + 1;
+        else right = mid - 1;
     }
     return -1;
 }
@@ -30,9 +34,7 @@ bool ThemLop(DS_LOPSV &ds, LOPSV lop) {
         return false;
     }
     
-    ChuanHoaMa(lop.MALOP);
-    ChuanHoaTen(lop.TENLOP);
-    
+    // Kiểm tra rỗng TRƯỚC khi chuẩn hóa để tránh chuẩn hóa chuỗi rỗng vô ích
     if (KiemTraRong(lop.MALOP)) {
         cout << "[!] Loi: Ma lop khong duoc de trong!\n";
         return false;
@@ -41,15 +43,25 @@ bool ThemLop(DS_LOPSV &ds, LOPSV lop) {
         cout << "[!] Loi: Ten lop khong duoc de trong!\n";
         return false;
     }
+
+    ChuanHoaMa(lop.MALOP);
+    ChuanHoaTen(lop.TENLOP);
     
     if (TimLop(ds, lop.MALOP) != -1) {
         cout << "[!] Loi: Ma lop '" << lop.MALOP << "' da ton tai!\n";
         return false;
     }
     
-    strcpy(ds.nodes[ds.n].MALOP, lop.MALOP);
-    strcpy(ds.nodes[ds.n].TENLOP, lop.TENLOP);
-    ds.nodes[ds.n].FirstSV = nullptr;
+    // Chèn có thứ tự tăng dần theo MALOP để hỗ trợ Binary Search O(log N)
+    int pos = ds.n;
+    while (pos > 0 && stricmp(ds.nodes[pos - 1].MALOP, lop.MALOP) > 0) {
+        ds.nodes[pos] = ds.nodes[pos - 1];
+        pos--;
+    }
+
+    strcpy(ds.nodes[pos].MALOP, lop.MALOP);
+    strcpy(ds.nodes[pos].TENLOP, lop.TENLOP);
+    ds.nodes[pos].FirstSV = nullptr;
     
     ds.n++;
     cout << "[OK] Da them lop '" << lop.MALOP << "' thanh cong!\n";
@@ -57,6 +69,15 @@ bool ThemLop(DS_LOPSV &ds, LOPSV lop) {
 }
 
 bool SuaLop(DS_LOPSV &ds, const char MALOP[], const char TENLOP_MOI[]) {
+    if (KiemTraRong(MALOP)) {
+        cout << "[!] Loi: Ma lop khong duoc de trong!\n";
+        return false;
+    }
+    if (KiemTraRong(TENLOP_MOI)) {
+        cout << "[!] Loi: Ten lop khong duoc de trong!\n";
+        return false;
+    }
+
     char ma[16];
     strcpy(ma, MALOP);
     ChuanHoaMa(ma);
@@ -69,10 +90,6 @@ bool SuaLop(DS_LOPSV &ds, const char MALOP[], const char TENLOP_MOI[]) {
     char tenMoi[51];
     strcpy(tenMoi, TENLOP_MOI);
     ChuanHoaTen(tenMoi);
-    if (KiemTraRong(tenMoi)) {
-        cout << "[!] Loi: Ten lop khong duoc de trong!\n";
-        return false;
-    }
     
     strcpy(ds.nodes[idx].TENLOP, tenMoi);
     cout << "[OK] Da cap nhat ten lop '" << ma << "' thanh cong!\n";

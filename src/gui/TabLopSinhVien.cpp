@@ -757,6 +757,20 @@ void TabLopSinhVien::onThemSV() {
 
         soLuongDaThem++;
 
+        // Cập nhật ngay bảng "Danh sách sinh viên vừa thêm trong đợt này"
+        int rowDot = tblDotNay->rowCount();
+        tblDotNay->insertRow(rowDot);
+        tblDotNay->setItem(rowDot, 0, new QTableWidgetItem(QString::number(soLuongDaThem)));
+        tblDotNay->setItem(rowDot, 1, new QTableWidgetItem(QString::fromUtf8(sv.MASV)));
+        tblDotNay->setItem(rowDot, 2, new QTableWidgetItem(QString::fromUtf8(sv.HO)));
+        tblDotNay->setItem(rowDot, 3, new QTableWidgetItem(QString::fromUtf8(sv.TEN)));
+        tblDotNay->setItem(rowDot, 4, new QTableWidgetItem(QString::fromUtf8(sv.PHAI)));
+        tblDotNay->item(rowDot, 0)->setTextAlignment(Qt::AlignCenter);
+        tblDotNay->item(rowDot, 1)->setTextAlignment(Qt::AlignCenter);
+        tblDotNay->item(rowDot, 4)->setTextAlignment(Qt::AlignCenter);
+        tblDotNay->scrollToBottom();
+        lblTblTitle->setText(QString("📋 Danh sách sinh viên vừa thêm trong đợt này (%1 SV):").arg(soLuongDaThem));
+
         // Nút thêm kèm refresh ngay lập tức danh sách sinh viên đằng sau dialog để dễ theo dõi
         loadSinhVienCuaLop(currentClassIdx);
         if (listLop->currentItem()) {

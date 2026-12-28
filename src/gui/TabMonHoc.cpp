@@ -379,7 +379,7 @@ void TabMonHoc::onXoaMonHoc() {
     }
 
     auto ret = QMessageBox::question(this, "Xác nhận xóa",
-        QString("Bạn có chắc chắn muốn xóa môn học sau khỏi cây BST không?\n\nMã MH: %1\nTên MH: %2")
+        QString("Bạn có chắc chắn muốn xóa môn học sau khỏi hệ thống không?\n\nMã MH: %1\nTên MH: %2")
             .arg(maHienTai).arg(tenHienTai),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
 

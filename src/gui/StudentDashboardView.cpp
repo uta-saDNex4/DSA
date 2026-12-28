@@ -4,11 +4,7 @@
 #include <QHeaderView>
 #include <QGroupBox>
 #include <QFrame>
-#include <vector>
-#include <map>
-#include <string>
-#include <iomanip>
-#include <sstream>
+#include <cstring>
 #include "AppData.h"
 
 StudentDashboardView::StudentDashboardView(QWidget *parent) : QWidget(parent) {
@@ -88,7 +84,7 @@ void StudentDashboardView::setupUI() {
 
     // 1. Tab Đăng Ký Tín Chỉ
     tabDangKy = new TabDangKy(tabWidget);
-    tabWidget->addTab(tabDangKy, "📝 1. Đăng Ký Tín Chỉ (Câu g)");
+    tabWidget->addTab(tabDangKy, "📝 1. Đăng Ký Tín Chỉ");
 
     // 2. Tab Kết Quả Học Tập
     tabDiemCaNhan = new QWidget(tabWidget);
@@ -131,7 +127,7 @@ void StudentDashboardView::setupUI() {
     layoutMH->setContentsMargins(18, 16, 18, 16);
     layoutMH->setSpacing(12);
 
-    QLabel *lblTitleMH = new QLabel("📚 DANH MỤC TẤT CẢ MÔN HỌC (CÂU F - DUYỆT CÂY BST)", tabTraCuuMH);
+    QLabel *lblTitleMH = new QLabel("📚 CHƯƠNG TRÌNH ĐÀO TẠO & DANH MỤC MÔN HỌC", tabTraCuuMH);
     lblTitleMH->setStyleSheet("font-size: 15px; font-weight: bold; color: #740d18;");
     layoutMH->addWidget(lblTitleMH);
 
@@ -158,7 +154,7 @@ void StudentDashboardView::setupUI() {
     tblMonHoc->verticalHeader()->setDefaultSectionSize(34);
     layoutMH->addWidget(tblMonHoc, 1);
 
-    tabWidget->addTab(tabTraCuuMH, "📚 3. Danh Mục Môn Học");
+    tabWidget->addTab(tabTraCuuMH, "📚 3. Tra Cứu Môn Học");
 
     rootLayout->addWidget(tabWidget, 1);
 
@@ -264,10 +260,37 @@ void StudentDashboardView::loadBangDiemCaNhan() {
         float diem;
     };
 
-    std::vector<MonRecord> listDangKy;
-    // Để tính ĐTB tích lũy: lấy điểm thi lớn nhất của từng môn
-    std::map<std::string, float> maxDiemTheoMon;
-    std::map<std::string, int> tcTheoMon;
+    struct MonMax {
+        char maMH[11];
+        float maxDiem;
+        int stc;
+    };
+
+    // Đếm trước số bản ghi để cấp phát mảng động thuần (không dùng STL vector/map)
+    int totalRecs = 0;
+    for (int i = 0; i < dsltc.n; i++) {
+        LopTinChi *ltc = dsltc.nodes[i];
+        if (!ltc || ltc->HuyLop) continue;
+        for (PTR_DangKy p = ltc->FirstDK; p != nullptr; p = p->next) {
+            if (p->dk.HuyDangKy) continue;
+            if (m_maSV.compare(QString::fromUtf8(p->dk.MASV), Qt::CaseInsensitive) == 0) {
+                totalRecs++;
+            }
+        }
+    }
+
+    if (totalRecs == 0) {
+        lblSummaryStats->setText(
+            "📋 Đã đăng ký: <b>0</b> môn (0 tín chỉ) &nbsp;&nbsp;|&nbsp;&nbsp; "
+            "🏆 Tích lũy (Điểm >= 4.0): <b style='color:#15803d;'>0</b> tín chỉ &nbsp;&nbsp;|&nbsp;&nbsp; "
+            "🎯 Điểm trung bình tích lũy toàn khóa (GPA Hệ 10): <b style='color:#740d18; font-size:16px;'>0.00</b>");
+        return;
+    }
+
+    MonRecord *listDangKy = new MonRecord[totalRecs];
+    MonMax *maxList = new MonMax[totalRecs];
+    int recCount = 0;
+    int maxCount = 0;
 
     for (int i = 0; i < dsltc.n; i++) {
         LopTinChi *ltc = dsltc.nodes[i];
@@ -280,7 +303,7 @@ void StudentDashboardView::loadBangDiemCaNhan() {
                 QString tenMH = nodeMH ? QString::fromUtf8(nodeMH->mh.TENMH) : QString::fromUtf8(ltc->MAMH);
                 int stc = nodeMH ? (nodeMH->mh.STCLT + nodeMH->mh.STCTH) : 0;
 
-                MonRecord rec;
+                MonRecord &rec = listDangKy[recCount++];
                 rec.maMH = QString::fromUtf8(ltc->MAMH);
                 rec.tenMH = tenMH;
                 rec.tongSTC = stc;
@@ -289,13 +312,22 @@ void StudentDashboardView::loadBangDiemCaNhan() {
                 rec.nhom = ltc->Nhom;
                 rec.diem = p->dk.DIEM;
 
-                listDangKy.push_back(rec);
-
                 if (p->dk.DIEM >= 0.0f) {
-                    std::string smh = ltc->MAMH;
-                    if (maxDiemTheoMon.find(smh) == maxDiemTheoMon.end() || p->dk.DIEM > maxDiemTheoMon[smh]) {
-                        maxDiemTheoMon[smh] = p->dk.DIEM;
-                        tcTheoMon[smh] = stc;
+                    int foundIdx = -1;
+                    for (int m = 0; m < maxCount; m++) {
+                        if (stricmp(maxList[m].maMH, ltc->MAMH) == 0) {
+                            foundIdx = m;
+                            break;
+                        }
+                    }
+                    if (foundIdx == -1) {
+                        strcpy(maxList[maxCount].maMH, ltc->MAMH);
+                        maxList[maxCount].maxDiem = p->dk.DIEM;
+                        maxList[maxCount].stc = stc;
+                        maxCount++;
+                    } else if (p->dk.DIEM > maxList[foundIdx].maxDiem) {
+                        maxList[foundIdx].maxDiem = p->dk.DIEM;
+                        maxList[foundIdx].stc = stc;
                     }
                 }
             }
@@ -305,8 +337,8 @@ void StudentDashboardView::loadBangDiemCaNhan() {
     int tongTCDaDK = 0;
     int tongTCTichLuy = 0;
 
-    for (size_t i = 0; i < listDangKy.size(); i++) {
-        const auto &rec = listDangKy[i];
+    for (int i = 0; i < recCount; i++) {
+        const MonRecord &rec = listDangKy[i];
         int row = tblDiem->rowCount();
         tblDiem->insertRow(row);
 
@@ -373,10 +405,9 @@ void StudentDashboardView::loadBangDiemCaNhan() {
     // Tính điểm trung bình tích lũy theo số tín chỉ
     float tongDiemNhanTinChi = 0.0f;
     int tongTCHopLe = 0;
-    for (const auto &pair : maxDiemTheoMon) {
-        int stc = tcTheoMon[pair.first];
-        tongDiemNhanTinChi += (pair.second * stc);
-        tongTCHopLe += stc;
+    for (int m = 0; m < maxCount; m++) {
+        tongDiemNhanTinChi += (maxList[m].maxDiem * maxList[m].stc);
+        tongTCHopLe += maxList[m].stc;
     }
 
     float gpa = (tongTCHopLe > 0) ? (tongDiemNhanTinChi / tongTCHopLe) : 0.0f;
@@ -385,10 +416,13 @@ void StudentDashboardView::loadBangDiemCaNhan() {
         QString("📋 Đã đăng ký: <b>%1</b> môn (%2 tín chỉ) &nbsp;&nbsp;|&nbsp;&nbsp; "
                 "🏆 Tích lũy (Điểm >= 4.0): <b style='color:#15803d;'>%3</b> tín chỉ &nbsp;&nbsp;|&nbsp;&nbsp; "
                 "🎯 Điểm trung bình tích lũy toàn khóa (GPA Hệ 10): <b style='color:#740d18; font-size:16px;'>%4</b>")
-            .arg(listDangKy.size())
+            .arg(recCount)
             .arg(tongTCDaDK)
             .arg(tongTCTichLuy)
             .arg(QString::number(gpa, 'f', 2)));
+
+    delete[] listDangKy;
+    delete[] maxList;
 }
 
 void StudentDashboardView::loadDanhSachMonHoc() {

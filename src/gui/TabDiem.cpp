@@ -5,13 +5,25 @@
 #include <QMessageBox>
 #include <QDoubleSpinBox>
 #include <QGroupBox>
-#include <algorithm>
 #include <cstring>
 #include "lop.h"
 #include "sinhvien.h"
 #include "monhoc.h"
 #include "loptc.h"
 #include "dangky.h"
+
+template <typename T>
+static void SapXepQList(QList<T> &list) {
+    for (int i = 1; i < list.size(); ++i) {
+        T key = list[i];
+        int j = i - 1;
+        while (j >= 0 && list[j] > key) {
+            list[j + 1] = list[j];
+            --j;
+        }
+        list[j + 1] = key;
+    }
+}
 
 TabDiem::TabDiem(QWidget *parent) : QWidget(parent), currentMaLTC_Nhap(-1) {
     setupUI();
@@ -154,7 +166,7 @@ void TabDiem::onMHNhapChanged() {
             }
         }
     }
-    std::sort(listNK.begin(), listNK.end());
+    SapXepQList(listNK);
 
     cboNK_Nhap->blockSignals(true);
     cboNK_Nhap->clear();
@@ -181,7 +193,6 @@ void TabDiem::onMHNhapChanged() {
         return;
     }
 
-    std::sort(listNK.begin(), listNK.end());
     for (const QString &nk : listNK) {
         cboNK_Nhap->addItem(nk, nk);
     }
@@ -236,7 +247,7 @@ void TabDiem::onNKNhapChanged() {
         return;
     }
 
-    std::sort(listHK.begin(), listHK.end());
+    SapXepQList(listHK);
     for (int hk : listHK) {
         cboHK_Nhap->addItem(QString("Học kỳ %1").arg(hk), hk);
     }
@@ -283,7 +294,7 @@ void TabDiem::onHKNhapChanged() {
         return;
     }
 
-    std::sort(listNhom.begin(), listNhom.end());
+    SapXepQList(listNhom);
     for (int nhom : listNhom) {
         cboNhom_Nhap->addItem(QString("Nhóm %1").arg(nhom), nhom);
     }
@@ -518,7 +529,7 @@ void TabDiem::onMHBdChanged() {
             }
         }
     }
-    std::sort(listNK.begin(), listNK.end());
+    SapXepQList(listNK);
 
     cboNK_BD->blockSignals(true);
     cboNK_BD->clear();
@@ -544,7 +555,6 @@ void TabDiem::onMHBdChanged() {
         return;
     }
 
-    std::sort(listNK.begin(), listNK.end());
     for (const QString &nk : listNK) {
         cboNK_BD->addItem(nk, nk);
     }
@@ -599,7 +609,7 @@ void TabDiem::onNKBdChanged() {
         return;
     }
 
-    std::sort(listHK.begin(), listHK.end());
+    SapXepQList(listHK);
     for (int hk : listHK) {
         cboHK_BD->addItem(QString("Học kỳ %1").arg(hk), hk);
     }
@@ -646,7 +656,7 @@ void TabDiem::onHKBdChanged() {
         return;
     }
 
-    std::sort(listNhom.begin(), listNhom.end());
+    SapXepQList(listNhom);
     for (int nhom : listNhom) {
         cboNhom_BD->addItem(QString("Nhóm %1").arg(nhom), nhom);
     }

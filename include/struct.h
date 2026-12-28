@@ -78,6 +78,7 @@ struct LopTinChi {
 
 struct DS_LopTC {
     int n = 0;
+    int maxMaLopTC = 0; // Lưu mã lớp tín chỉ lớn nhất để cấp phát tự động O(1)
     LopTinChi *nodes[MAX_LOPTC];
 };
 

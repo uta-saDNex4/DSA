@@ -1,4 +1,5 @@
 #include "dangky.h"
+#include "loptc.h"
 #include "sinhvien.h"
 #include "monhoc.h"
 #include "utils.h"
@@ -27,31 +28,47 @@ int DemTongSVDangKy(PTR_DangKy FirstDK) {
 }
 
 PTR_DangKy TimDangKy(PTR_DangKy FirstDK, const char maSV[]) {
+    // DSLK FirstDK luôn tăng dần theo MASV -> Thoát sớm ngay khi vượt qua maSV cần tìm
     for (PTR_DangKy p = FirstDK; p != nullptr; p = p->next) {
-        if (stricmp(p->dk.MASV, maSV) == 0) return p;
+        int cmp = stricmp(p->dk.MASV, maSV);
+        if (cmp == 0) return p;
+        if (cmp > 0) return nullptr;
     }
     return nullptr;
 }
 
 bool ThemDangKy(PTR_DangKy &FirstDK, const char maSV[]) {
-    PTR_DangKy p = TimDangKy(FirstDK, maSV);
-    if (p != nullptr) {
-        if (!p->dk.HuyDangKy) {
-            cout << "[!] Sinh vien '" << maSV << "' da dang ky lop nay roi!\n";
-            return false;
+    // Chèn có thứ tự tăng dần theo MASV (kiểm tra trùng và phục hồi Soft-Delete trong cùng 1 lượt duyệt)
+    PTR_DangKy prev = nullptr;
+    PTR_DangKy curr = FirstDK;
+    while (curr != nullptr) {
+        int cmp = stricmp(curr->dk.MASV, maSV);
+        if (cmp == 0) {
+            if (!curr->dk.HuyDangKy) {
+                cout << "[!] Sinh vien '" << maSV << "' da dang ky lop nay roi!\n";
+                return false;
+            }
+            // Phục hồi đăng ký nếu trước đó đã hủy
+            curr->dk.HuyDangKy = false;
+            cout << "[OK] Phuc hoi dang ky thanh cong cho SV '" << maSV << "'.\n";
+            return true;
         }
-        // Phục hồi đăng ký nếu trước đó đã hủy
-        p->dk.HuyDangKy = false;
-        cout << "[OK] Phuc hoi dang ky thanh cong cho SV '" << maSV << "'.\n";
-        return true;
+        if (cmp > 0) break; // Tìm thấy đúng vị trí chèn, thoát sớm
+        prev = curr;
+        curr = curr->next;
     }
 
     PTR_DangKy newNode = new nodeDangKy;
     strcpy(newNode->dk.MASV, maSV);
     newNode->dk.DIEM = -1.0f;
     newNode->dk.HuyDangKy = false;
-    newNode->next = FirstDK;
-    FirstDK = newNode;
+    newNode->next = curr;
+
+    if (prev == nullptr) {
+        FirstDK = newNode;
+    } else {
+        prev->next = newNode;
+    }
 
     cout << "[OK] Dang ky thanh cong cho SV '" << maSV << "'.\n";
     return true;
@@ -219,13 +236,8 @@ void XuLyDangKyLTC(DS_LopTC &dsltc, const DS_LOPSV &dslop, TreeMonHoc rootMH, co
         int chonMaTC = NhapSoNguyen("\nNhap MALOPTC muon dang ky hoac huy (nhap 0 de dung): ");
         if (chonMaTC == 0) break;
 
-        LopTinChi* ltcChon = nullptr;
-        for (int i = 0; i < dsltc.n; i++) {
-            if (dsltc.nodes[i] != nullptr && dsltc.nodes[i]->MALOPTC == chonMaTC) {
-                ltcChon = dsltc.nodes[i];
-                break;
-            }
-        }
+        int idxLTC = TimLopTCTheoMa(dsltc, chonMaTC);
+        LopTinChi* ltcChon = (idxLTC != -1) ? dsltc.nodes[idxLTC] : nullptr;
 
         if (ltcChon == nullptr || ltcChon->HuyLop ||
             stricmp(ltcChon->NienKhoa, nienKhoa) != 0 ||

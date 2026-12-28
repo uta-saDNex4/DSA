@@ -11,26 +11,26 @@ using namespace std;
 
 void KhoiTaoDS_LopTC(DS_LopTC &ds) {
     ds.n = 0;
+    ds.maxMaLopTC = 0;
     for (int i = 0; i < MAX_LOPTC; i++) {
         ds.nodes[i] = nullptr;
     }
 }
 
 int LayMaLopTCTuDong(const DS_LopTC &ds) {
-    int maxId = 0;
-    for (int i = 0; i < ds.n; i++) {
-        if (ds.nodes[i] != nullptr && ds.nodes[i]->MALOPTC > maxId) {
-            maxId = ds.nodes[i]->MALOPTC;
-        }
-    }
-    return maxId + 1;
+    // Dùng biến maxMaLopTC duy trì sẵn -> Cấp mã tự động trong O(1)
+    return ds.maxMaLopTC + 1;
 }
 
 int TimLopTCTheoMa(const DS_LopTC &ds, int maLopTC) {
-    for (int i = 0; i < ds.n; i++) {
-        if (ds.nodes[i] != nullptr && ds.nodes[i]->MALOPTC == maLopTC) {
-            return i;
-        }
+    // Mảng ds.nodes luôn được duy trì tăng dần theo MALOPTC -> Tìm kiếm nhị phân O(log N)
+    int left = 0, right = ds.n - 1;
+    while (left <= right) {
+        int mid = left + (right - left) / 2;
+        if (ds.nodes[mid] == nullptr) return -1;
+        if (ds.nodes[mid]->MALOPTC == maLopTC) return mid;
+        if (ds.nodes[mid]->MALOPTC < maLopTC) left = mid + 1;
+        else right = mid - 1;
     }
     return -1;
 }
@@ -94,6 +94,7 @@ bool ThemLopTC(DS_LopTC &ds, LopTinChi ltc, TreeMonHoc rootMH) {
 
     LopTinChi* newLTC = new LopTinChi;
     newLTC->MALOPTC = LayMaLopTCTuDong(ds);
+    ds.maxMaLopTC = newLTC->MALOPTC;
     strcpy(newLTC->MAMH, ltc.MAMH);
     strcpy(newLTC->NienKhoa, ltc.NienKhoa);
     newLTC->HocKy = ltc.HocKy;
@@ -430,4 +431,5 @@ void GiaiPhongDS_LopTC(DS_LopTC &ds) {
         }
     }
     ds.n = 0;
+    ds.maxMaLopTC = 0;
 }

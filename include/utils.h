@@ -22,4 +22,7 @@ void TachVaChuanHoaHoTen(char ho[], char ten[], int maxHoLen = 51, int maxTenLen
 // Nhập chuỗi từ bàn phím Console, tự động viết hoa chữ cái đầu ngay khi đang gõ phím (Real-time on-the-fly)
 void NhapChuoiTuDongHoa(char buffer[], int maxLen, bool vietHoaChuDau = true);
 
+// So sánh chuỗi tiếng Việt UTF-8 không phân biệt hoa thường (xử lý chuẩn dấu thanh và chữ ă, â, đ, ê, ô, ơ, ư)
+int SoSanhChuoiTiengViet(const char s1[], const char s2[]);
+
 #endif
