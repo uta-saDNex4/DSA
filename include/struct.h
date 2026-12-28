@@ -30,7 +30,7 @@ struct DS_LOPSV {
     LOPSV nodes[MAX_LOPSV];
 };
 
-// === 2. DANH SÁCH MÔN HỌC (CÂY NHỊ PHÂN TÌM KIẾM CÂN BẰNG - AVL) ===
+// === 2. DANH SÁCH MÔN HỌC (CÂY NHỊ PHÂN TÌM KIẾM - BST) ===
 struct MonHoc {
     char MAMH[11];
     char TENMH[51];
@@ -40,7 +40,6 @@ struct MonHoc {
 
 struct nodeMonHoc {
     MonHoc mh;
-    int height = 1;
     nodeMonHoc *left = nullptr;
     nodeMonHoc *right = nullptr;
 };

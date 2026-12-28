@@ -11,69 +11,6 @@ void KhoiTaoCayMonHoc(TreeMonHoc &root) {
     root = nullptr;
 }
 
-static int MaxInt(int a, int b) {
-    return (a > b) ? a : b;
-}
-
-static int LayChieuCao(TreeMonHoc node) {
-    return (node != nullptr) ? node->height : 0;
-}
-
-static void CapNhatChieuCao(TreeMonHoc node) {
-    if (node != nullptr) {
-        node->height = 1 + MaxInt(LayChieuCao(node->left), LayChieuCao(node->right));
-    }
-}
-
-static int LayHeSoCanBang(TreeMonHoc node) {
-    return (node != nullptr) ? (LayChieuCao(node->left) - LayChieuCao(node->right)) : 0;
-}
-
-static TreeMonHoc XoayPhai(TreeMonHoc y) {
-    TreeMonHoc x = y->left;
-    TreeMonHoc t2 = x->right;
-
-    x->right = y;
-    y->left = t2;
-
-    CapNhatChieuCao(y);
-    CapNhatChieuCao(x);
-    return x;
-}
-
-static TreeMonHoc XoayTrai(TreeMonHoc x) {
-    TreeMonHoc y = x->right;
-    TreeMonHoc t2 = y->left;
-
-    y->left = x;
-    x->right = t2;
-
-    CapNhatChieuCao(x);
-    CapNhatChieuCao(y);
-    return y;
-}
-
-// Cân bằng lại node AVL theo 4 trường hợp LL, LR, RR, RL - Big-O: O(1)
-static void CanBangAVL(TreeMonHoc &node) {
-    if (node == nullptr) return;
-
-    CapNhatChieuCao(node);
-    int bf = LayHeSoCanBang(node);
-
-    if (bf > 1) {
-        if (LayHeSoCanBang(node->left) < 0) {
-            node->left = XoayTrai(node->left);
-        }
-        node = XoayPhai(node);
-    } else if (bf < -1) {
-        if (LayHeSoCanBang(node->right) > 0) {
-            node->right = XoayPhai(node->right);
-        }
-        node = XoayTrai(node);
-    }
-}
-
-// Tìm kiếm môn học trên cây AVL - Big-O: O(log n)
 TreeMonHoc TimMonHoc(TreeMonHoc root, const char MAMH[]) {
     if (root == nullptr) return nullptr;
     int cmp = stricmp(MAMH, root->mh.MAMH);
@@ -82,18 +19,16 @@ TreeMonHoc TimMonHoc(TreeMonHoc root, const char MAMH[]) {
     return TimMonHoc(root->right, MAMH);
 }
 
-// Thêm môn học vào cây AVL và tự động cân bằng - Big-O: O(log n)
 void ThemMonHoc(TreeMonHoc &root, MonHoc mh, int &n) {
     if (root == nullptr) {
         root = new nodeMonHoc;
         root->mh = mh;
-        root->height = 1;
         root->left = nullptr;
         root->right = nullptr;
         n++;
         return;
     }
-
+    
     int cmp = stricmp(mh.MAMH, root->mh.MAMH);
     if (cmp < 0) {
         ThemMonHoc(root->left, mh, n);
@@ -101,10 +36,7 @@ void ThemMonHoc(TreeMonHoc &root, MonHoc mh, int &n) {
         ThemMonHoc(root->right, mh, n);
     } else {
         cout << "[!] Loi: Ma mon hoc '" << mh.MAMH << "' da ton tai!\n";
-        return;
     }
-
-    CanBangAVL(root);
 }
 
 void NhapMonHoc(DS_MonHoc &ds) {
@@ -202,38 +134,39 @@ void SuaMonHoc(TreeMonHoc root, const char MAMH[]) {
     cout << "[OK] Da cap nhat mon hoc '" << ma << "' thanh cong!\n";
 }
 
-// Xóa node trên cây AVL và cân bằng lại dọc đường quay lui - Big-O: O(log n)
+// Hàm phụ trợ tìm node thế mạng (node phải nhất của cây con trái)
+void NodeTheMang(TreeMonHoc &p, TreeMonHoc &rightMost) {
+    if (rightMost->right != nullptr) {
+        NodeTheMang(p, rightMost->right);
+    } else {
+        p->mh = rightMost->mh;
+        p = rightMost;
+        rightMost = rightMost->left;
+    }
+}
+
 bool XoaMonHocNoiB(TreeMonHoc &root, const char MAMH[], int &n) {
     if (root == nullptr) return false;
-
-    bool daXoa = false;
+    
     int cmp = stricmp(MAMH, root->mh.MAMH);
     if (cmp < 0) {
-        daXoa = XoaMonHocNoiB(root->left, MAMH, n);
+        return XoaMonHocNoiB(root->left, MAMH, n);
     } else if (cmp > 0) {
-        daXoa = XoaMonHocNoiB(root->right, MAMH, n);
+        return XoaMonHocNoiB(root->right, MAMH, n);
     } else {
-        daXoa = true;
-        if (root->left == nullptr || root->right == nullptr) {
-            TreeMonHoc temp = (root->left != nullptr) ? root->left : root->right;
-            delete root;
-            root = temp;
-            n--;
+        TreeMonHoc p = root;
+        
+        if (root->left == nullptr) {
+            root = root->right;        
+        } else if (root->right == nullptr) {
+            root = root->left;         
         } else {
-            // Lấy node thế mạng là node phải nhất của cây con trái
-            TreeMonHoc temp = root->left;
-            while (temp->right != nullptr) {
-                temp = temp->right;
-            }
-            root->mh = temp->mh;
-            XoaMonHocNoiB(root->left, temp->mh.MAMH, n);
+            NodeTheMang(p, root->left); 
         }
+        delete p;
+        n--;
+        return true;
     }
-
-    if (daXoa && root != nullptr) {
-        CanBangAVL(root);
-    }
-    return daXoa;
 }
 
 bool XoaMonHoc(TreeMonHoc &root, const char MAMH[], int &n, const DS_LopTC &dsltc) {
